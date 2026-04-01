@@ -1,5 +1,7 @@
 # Finance Data Processing API
 
+> 🟢 **LIVE DEMO**: [https://fintech-dashboard-pafx.onrender.com/](https://fintech-dashboard-pafx.onrender.com/)
+
 A production-ready node.js backend for managing financial records and user roles, built with Express, TypeScript, and Prisma (SQLite). 
 
 ## ⚙️ Features
