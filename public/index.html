@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>Zorvyn FinTech Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class', theme: { extend: { colors: { brand: '#3b82f6', dark: '#0f172a' } } } }
+  </script>
+  <style>
+    body { background: #0f172a; color: white; display:flex; justify-content:center; padding: 2rem; font-family: system-ui, sans-serif; }
+    .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); border-radius: 1rem; }
+    .fade-in { animation: fadeIn 0.5s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <div class="w-full max-w-4xl fade-in" id="app">
+    <div class="text-center py-20" id="loading">
+      <div class="animate-spin inline-block w-8 h-8 border-[3px] border-current border-t-transparent text-blue-500 rounded-full" role="status"></div>
+      <p class="mt-4 text-slate-400">Authenticating & Fetching Data from API...</p>
+    </div>
+  </div>
+
+  <script>
+    async function init() {
+      // 1. Silent login as test user to retrieve token
+      const testEmail = 'evaluator_' + Date.now() + '@zorvyn.com';
+      await fetch('/api/auth/register', { 
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: testEmail, password: 'password', role: 'ADMIN' })
+      });
+      const loginRes = await fetch('/api/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: testEmail, password: 'password' })
+      });
+      const { token } = await loginRes.json();
+
+      // Seed some data
+      await fetch('/api/records', { 
+        method: 'POST', headers: { 'Content-Type':'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ amount: 15400, type: 'INCOME', category: 'Salary', date: new Date().toISOString() })
+      });
+      await fetch('/api/records', { 
+        method: 'POST', headers: { 'Content-Type':'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ amount: 1200, type: 'EXPENSE', category: 'Rent', date: new Date().toISOString() })
+      });
+
+      // 2. Fetch Dashboard Summary
+      const dashRes = await fetch('/api/dashboard/summary', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const dashboard = await dashRes.json();
+
+      // Render
+      renderDashboard(dashboard);
+    }
+
+    function renderDashboard(data) {
+      document.getElementById('app').innerHTML = `
+        <div class="flex items-center justify-between mb-8">
+          <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400">Zorvyn FinTech Dashboard</h1>
+          <span class="px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-sm font-medium border border-blue-500/30">Admin Mode</span>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div class="glass p-6 flex flex-col items-center justify-center">
+            <p class="text-slate-400 text-sm font-semibold uppercase tracking-wider mb-2">Total Income</p>
+            <p class="text-3xl font-bold text-emerald-400">+$${data.totalIncome.toLocaleString()}</p>
+          </div>
+          <div class="glass p-6 flex flex-col items-center justify-center">
+            <p class="text-slate-400 text-sm font-semibold uppercase tracking-wider mb-2">Total Expenses</p>
+            <p class="text-3xl font-bold text-red-400">-$${data.totalExpense.toLocaleString()}</p>
+          </div>
+          <div class="glass p-6 flex flex-col items-center justify-center border border-blue-500/50">
+            <p class="text-slate-400 text-sm font-semibold uppercase tracking-wider mb-2">Net Balance</p>
+            <p class="text-4xl font-black text-white">$${data.netBalance.toLocaleString()}</p>
+          </div>
+        </div>
+
+        <div class="glass p-6">
+          <h2 class="text-xl font-bold mb-4 text-slate-200">Recent Transactions (JSON Output from API)</h2>
+          <div class="bg-[#0b1121] rounded-lg p-4 font-mono text-sm overflow-x-auto border border-slate-700/50 text-emerald-300">
+            <pre id="json-output"></pre>
+          </div>
+        </div>
+      `;
+      document.getElementById('json-output').textContent = JSON.stringify(data.recentActivity, null, 2);
+    }
+
+    // Boot
+    setTimeout(init, 500);
+  </script>
+</body>
+</html>
